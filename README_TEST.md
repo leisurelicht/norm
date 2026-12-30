@@ -2,9 +2,26 @@
 
 ## Basic Testing
 
+The full suite requires MySQL and ClickHouse. Run `make prepare` once to
+start fresh test containers and initialize the MySQL fixtures. This also
+regenerates the MySQL models with `goctl`. If both databases are ready, run
+
 ```bash
 make test
 ```
+
+### ClickHouse integration
+
+Run only the ClickHouse tests with the native TCP endpoint on port 9000.
+
+```bash
+CLICKHOUSE_ADDRESS=127.0.0.1:9000 go test -count=1 -v -run '^TestClickHouseIntegration$' .
+```
+
+The address above is the default. Use a test server where the default user
+can create and drop tables in the default database. Each run creates a unique
+Memory table, checks native writes and queries, reads back with `database/sql`,
+and drops the table during cleanup. A missing server fails the test.
 
 ## Benchmark Testing Guide
 

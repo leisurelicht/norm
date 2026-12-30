@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"math"
 	"reflect"
 	"strings"
 
@@ -128,37 +129,35 @@ func (d OperatorImpl) Update(ctx context.Context, query string, args ...any) (nu
 	return 0, fmt.Errorf("update not implemented for clickhouse")
 }
 
-func (d OperatorImpl) Count(ctx context.Context, condition string, args ...any) (num int64, err error) {
+func (d OperatorImpl) countRows(ctx context.Context, condition string, args ...any) (uint64, error) {
 	query := "SELECT count() FROM " + d.TableName + condition
-
-	err = d.conn.QueryRow(ctx, query, args...).Scan(&num)
-
-	switch {
-	case err == nil:
-		return num, nil
-	case errors.Is(err, sql.ErrNoRows):
+	// The native driver requires the scan destination to match ClickHouse UInt64.
+	var count uint64
+	err := d.conn.QueryRow(ctx, query, args...).Scan(&count)
+	if errors.Is(err, sql.ErrNoRows) {
 		return 0, nil
-	default:
-		logger.Errorf("Count error: %s. ", err)
+	}
+	if err != nil {
+		logger.Errorf("Count error: %s", err)
 		return 0, err
 	}
+	return count, nil
+}
+
+func (d OperatorImpl) Count(ctx context.Context, condition string, args ...any) (int64, error) {
+	count, err := d.countRows(ctx, condition, args...)
+	if err != nil {
+		return 0, err
+	}
+	if count > math.MaxInt64 {
+		return 0, fmt.Errorf("clickhouse count %d exceeds int64", count)
+	}
+	return int64(count), nil
 }
 
 func (d OperatorImpl) Exist(ctx context.Context, condition string, args ...any) (bool, error) {
-	query := "SELECT count() FROM " + d.TableName + condition
-
-	var num int64
-	err := d.conn.QueryRow(ctx, query, args...).Scan(&num)
-
-	switch {
-	case err == nil:
-		return num > 0, nil
-	case errors.Is(err, sql.ErrNoRows):
-		return false, nil
-	default:
-		logger.Errorf("Exist error: %s", err)
-		return false, err
-	}
+	count, err := d.countRows(ctx, condition, args...)
+	return count > 0, err
 }
 
 func (d OperatorImpl) FindOne(ctx context.Context, model any, query string, args ...any) (err error) {
