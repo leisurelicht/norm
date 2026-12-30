@@ -17,7 +17,6 @@ type (
 
 const (
 	defaultOuterFilterCondsLen = 10
-	defaultInnerFilterCondsLen = 10
 	OrPrefix                   = "| "
 	notPrefix                  = "not_"
 	descPrefix                 = "-"
@@ -227,18 +226,30 @@ func (p *QuerySetImpl) GetQuerySet() (sql string, args []any) {
 		return "", nil
 	}
 
-	// Pre-calculate approximate capacity for string builder
-	totalConditions := 0
-	for _, filterList := range p.filterConds {
-		totalConditions += len(filterList)
+	// Reserve space for the actual predicates, including list arguments.
+	sqlLen, argCount := len(" WHERE "), 0
+	for i, group := range p.filterConds {
+		if i > 0 {
+			sqlLen += len(conjunctions[p.filterConjTag[i]]) + 2
+		}
+		if len(group) > 1 {
+			sqlLen += 2
+		}
+		for j, c := range group {
+			sqlLen += len(c.SQL) + 2
+			if j > 0 {
+				sqlLen += len(c.Conj) + 2
+			} else if strings.Contains(c.Conj, "NOT") {
+				sqlLen += len("NOT ")
+			}
+			argCount += len(c.Args)
+		}
 	}
 
-	// Initial capacity estimate: 8 chars per condition + conjunctions
-	outerSQL := strings.Builder{}
-	outerSQL.Grow(totalConditions*20 + len(p.filterConds)*10)
+	var outerSQL strings.Builder
+	outerSQL.Grow(sqlLen)
 	outerSQL.WriteString(" WHERE ")
-
-	args = make([]any, 0, totalConditions*2) // Estimate arg count
+	args = make([]any, 0, argCount)
 
 	for i, condList := range p.filterConds {
 		// Add conjunction between filter groups
@@ -340,12 +351,12 @@ func (p *QuerySetImpl) filterHandler(filter map[string]any) (filterSql string, f
 			method = ""
 		}
 
-		lookup := strings.Split(fieldLookup, operatorJoiner)
-		if len(lookup) == 1 {
+		name, suffix, found := strings.Cut(fieldLookup, operatorJoiner)
+		if !found {
 			operator = _exact
 			notFlag = NotNot
-		} else if len(lookup) == 2 {
-			operator = strings.ToLower(strings.TrimSpace(lookup[1]))
+		} else if !strings.Contains(suffix, operatorJoiner) {
+			operator = strings.ToLower(strings.TrimSpace(suffix))
 			if strings.HasPrefix(operator, notPrefix) {
 				operator = strings.TrimPrefix(operator, notPrefix)
 				notFlag = IsNot
@@ -363,7 +374,7 @@ func (p *QuerySetImpl) filterHandler(filter map[string]any) (filterSql string, f
 			return
 		}
 
-		fieldName = lookup[0]
+		fieldName = name
 
 		fCond := newCond()
 		fCond.SetConj(conjunctions[andOrFlag])
@@ -387,8 +398,7 @@ func (p *QuerySetImpl) filterHandler(filter map[string]any) (filterSql string, f
 					p.SetError(operatorValueLenLessError, operator, 0)
 					return
 				}
-				opStr := " " + conjunctions[0] + " " + fmt.Sprintf(op, fieldName)
-				sql := fmt.Sprintf(op, fieldName) + strings.Repeat(opStr, valueOf.Len()-1)
+				sql := repeatSQL(fmt.Sprintf(op, fieldName), " AND ", valueOf.Len())
 				if len(filter) > 1 {
 					sql = "(" + sql + ")"
 				}
@@ -422,12 +432,22 @@ func (p *QuerySetImpl) filterHandler(filter map[string]any) (filterSql string, f
 				p.SetError(operatorValueLenLessError, operator, 0)
 				return
 			}
-			sql := fmt.Sprintf(op, fieldName, not[notFlag]) + " (" + p.GetPlaceholder() + strings.Repeat(","+p.GetPlaceholder(), valueOf.Len()-1) + ")"
+			prefix := fmt.Sprintf(op, fieldName, not[notFlag])
+			placeholder := p.GetPlaceholder()
+			var sql strings.Builder
+			sql.Grow(len(prefix) + 3 + valueOf.Len()*len(placeholder) + valueOf.Len() - 1)
+			sql.WriteString(prefix)
+			sql.WriteString(" (")
 			args := make([]any, valueOf.Len())
-			for i := 0; i < valueOf.Len(); i++ {
+			for i := range args {
+				if i > 0 {
+					sql.WriteByte(',')
+				}
+				sql.WriteString(placeholder)
 				args[i] = valueOf.Index(i).Interface()
 			}
-			filterConds[fieldName] = fCond.SetSQL(sql, args)
+			sql.WriteByte(')')
+			filterConds[fieldName] = fCond.SetSQL(sql.String(), args)
 		case _between:
 			if !isListKind(valueKind) {
 				p.SetError(unsupportedValueError, operator, valueKind.String())
@@ -467,7 +487,8 @@ func (p *QuerySetImpl) filterHandler(filter map[string]any) (filterSql string, f
 					p.SetError(operatorValueTypeError, operator)
 					return
 				}
-				genStrListValueLikeSQL(p, filterConds, fieldName, valueOf, notFlag, operator, valueFormat)
+				genStrListValueLikeSQL(p, fCond, fieldName, valueOf, notFlag, operator, valueFormat)
+				filterConds[fieldName] = fCond
 			} else {
 				p.SetError(unsupportedValueError, operator, valueKind.String())
 				return
@@ -482,21 +503,35 @@ func (p *QuerySetImpl) filterHandler(filter map[string]any) (filterSql string, f
 		return filterSql, filterArgs
 	}
 
+	if len(filterConds) == 1 && !isOrder {
+		for _, c := range filterConds {
+			return c.SQL, c.Args
+		}
+	}
+
+	var sql strings.Builder
+	sqlLen, argCount := 0, 0
+	for _, c := range filterConds {
+		sqlLen += len(c.SQL) + len(c.Conj) + 2
+		argCount += len(c.Args)
+	}
+	sql.Grow(sqlLen)
+	filterArgs = make([]any, 0, argCount)
 	if isOrder {
 		for index, key := range skList {
 			if condition, ok := filterConds[key]; ok {
-				joinSQL(&filterSql, &filterArgs, index, condition)
+				joinSQL(&sql, &filterArgs, index, condition)
 			}
 		}
 	} else {
 		index := 0
 		for _, condition := range filterConds {
-			joinSQL(&filterSql, &filterArgs, index, condition)
+			joinSQL(&sql, &filterArgs, index, condition)
 			index++
 		}
 	}
 
-	return filterSql, filterArgs
+	return sql.String(), filterArgs
 }
 
 func (p *QuerySetImpl) FilterToSQL(state int, filter ...any) QuerySet {
@@ -522,7 +557,7 @@ func (p *QuerySetImpl) FilterToSQL(state int, filter ...any) QuerySet {
 	var (
 		arg         map[string]any
 		conjFlag    = andTag
-		filterConds = make([]cond, 0, defaultInnerFilterCondsLen)
+		filterConds = make([]cond, 0, len(filter))
 	)
 
 	for i, f := range filter {

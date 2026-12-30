@@ -3,6 +3,7 @@ package queryset
 import (
 	"fmt"
 	"reflect"
+	"strings"
 )
 
 func isStrList(v any) bool {
@@ -58,31 +59,48 @@ func isListKind(kind reflect.Kind) bool {
 	return kind == reflect.Slice || kind == reflect.Array
 }
 
-func genStrListValueLikeSQL(p *QuerySetImpl, filterConditions map[string]*cond, fieldName string, valueOf reflect.Value, notFlag int, operator, valueFormat string) {
-	op := p.OperatorSQL(operator, "")
-
-	filterConditions[fieldName] = newCondByValue("", fmt.Sprintf(op, fieldName, not[notFlag]), []any{fmt.Sprintf(valueFormat, valueOf.Index(0).Interface())})
-	for i := 1; i < valueOf.Len(); i++ {
-		if valueOf.Index(i).IsZero() {
-			p.SetError(operatorValueEmptyError, operator)
-			return
-		}
-
-		// notFlag^1 toggles between 0(AND) and 1(OR): NOT uses OR, non-NOT uses AND
-		filterConditions[fieldName].SQL += fmt.Sprintf(" "+conjunctions[notFlag^1]+" "+op, fieldName, not[notFlag])
-		filterConditions[fieldName].Args = append(filterConditions[fieldName].Args, fmt.Sprintf(valueFormat, valueOf.Index(i).Interface()))
+// repeatSQL joins a non-empty list of identical SQL fragments.
+func repeatSQL(fragment, separator string, count int) string {
+	if count == 1 {
+		return fragment
 	}
+	var sql strings.Builder
+	sql.Grow(len(fragment)*count + len(separator)*(count-1))
+	sql.WriteString(fragment)
+	for i := 1; i < count; i++ {
+		sql.WriteString(separator)
+		sql.WriteString(fragment)
+	}
+	return sql.String()
 }
 
-func joinSQL(filterSql *string, filterArgs *[]any, index int, condition *cond) {
+func genStrListValueLikeSQL(p *QuerySetImpl, condition *cond, fieldName string, valueOf reflect.Value, notFlag int, operator, valueFormat string) {
+	op := p.OperatorSQL(operator, "")
+
+	fragment := fmt.Sprintf(op, fieldName, not[notFlag])
+	args := make([]any, valueOf.Len())
+	for i := range args {
+		if i > 0 && valueOf.Index(i).IsZero() {
+			p.SetError(operatorValueEmptyError, operator)
+			args = args[:i]
+			break
+		}
+		args[i] = fmt.Sprintf(valueFormat, valueOf.Index(i).Interface())
+	}
+	separator := " " + conjunctions[notFlag^1] + " "
+	condition.SetSQL(repeatSQL(fragment, separator, len(args)), args)
+}
+
+func joinSQL(filterSql *strings.Builder, filterArgs *[]any, index int, condition *cond) {
 	if filterSql == nil || filterArgs == nil || condition == nil {
 		return
 	}
-	if index == 0 {
-		*filterSql += condition.SQL
-	} else {
-		*filterSql += " " + condition.Conj + " " + condition.SQL
+	if index != 0 {
+		filterSql.WriteByte(' ')
+		filterSql.WriteString(condition.Conj)
+		filterSql.WriteByte(' ')
 	}
+	filterSql.WriteString(condition.SQL)
 	*filterArgs = append(*filterArgs, condition.Args...)
 }
 

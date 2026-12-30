@@ -3,6 +3,7 @@ package queryset
 import (
 	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 
 	go_zero "github.com/leisurelicht/norm/operator/mysql/go-zero"
@@ -241,13 +242,12 @@ func Test_isListKind(t *testing.T) {
 
 func Test_genStrListValueLikeSQL(t *testing.T) {
 	type args struct {
-		p                *QuerySetImpl
-		filterConditions map[string]*cond
-		fieldName        string
-		valueOf          reflect.Value
-		notFlag          int
-		operator         string
-		valueFormat      string
+		p           *QuerySetImpl
+		fieldName   string
+		valueOf     reflect.Value
+		notFlag     int
+		operator    string
+		valueFormat string
 	}
 	tests := []struct {
 		name      string
@@ -259,13 +259,12 @@ func Test_genStrListValueLikeSQL(t *testing.T) {
 		{
 			name: "test contains value empty error",
 			args: args{
-				p:                &QuerySetImpl{Operator: go_zero.NewOperator(nil), called: 1, selectColumn: "*", filterConds: [][]cond{}, filterConjTag: []int{0}},
-				filterConditions: make(map[string]*cond),
-				fieldName:        "name",
-				valueOf:          reflect.ValueOf([]string{"", ""}),
-				notFlag:          0,
-				operator:         "contains",
-				valueFormat:      "%%v%%",
+				p:           &QuerySetImpl{Operator: go_zero.NewOperator(nil), called: 1, selectColumn: "*", filterConds: [][]cond{}, filterConjTag: []int{0}},
+				fieldName:   "name",
+				valueOf:     reflect.ValueOf([]string{"", ""}),
+				notFlag:     0,
+				operator:    "contains",
+				valueFormat: "%%v%%",
 			},
 			wantSQL:   "",
 			wantArgs:  []any{},
@@ -274,13 +273,12 @@ func Test_genStrListValueLikeSQL(t *testing.T) {
 		{
 			name: "test icontains value empty error",
 			args: args{
-				p:                &QuerySetImpl{Operator: go_zero.NewOperator(nil), called: 1, selectColumn: "*", filterConds: [][]cond{}, filterConjTag: []int{0}},
-				filterConditions: make(map[string]*cond),
-				fieldName:        "name",
-				valueOf:          reflect.ValueOf([]string{"", ""}),
-				notFlag:          0,
-				operator:         "icontains",
-				valueFormat:      "%%v%%",
+				p:           &QuerySetImpl{Operator: go_zero.NewOperator(nil), called: 1, selectColumn: "*", filterConds: [][]cond{}, filterConjTag: []int{0}},
+				fieldName:   "name",
+				valueOf:     reflect.ValueOf([]string{"", ""}),
+				notFlag:     0,
+				operator:    "icontains",
+				valueFormat: "%%v%%",
 			},
 			wantSQL:   "",
 			wantArgs:  []any{},
@@ -289,13 +287,12 @@ func Test_genStrListValueLikeSQL(t *testing.T) {
 		{
 			name: "test startswith value empty error",
 			args: args{
-				p:                &QuerySetImpl{Operator: go_zero.NewOperator(nil), called: 1, selectColumn: "*", filterConds: [][]cond{}, filterConjTag: []int{0}},
-				filterConditions: make(map[string]*cond),
-				fieldName:        "name",
-				valueOf:          reflect.ValueOf([]string{"", ""}),
-				notFlag:          0,
-				operator:         "startswith",
-				valueFormat:      "%v%%",
+				p:           &QuerySetImpl{Operator: go_zero.NewOperator(nil), called: 1, selectColumn: "*", filterConds: [][]cond{}, filterConjTag: []int{0}},
+				fieldName:   "name",
+				valueOf:     reflect.ValueOf([]string{"", ""}),
+				notFlag:     0,
+				operator:    "startswith",
+				valueFormat: "%v%%",
 			},
 			wantSQL:   "",
 			wantArgs:  []any{},
@@ -304,13 +301,12 @@ func Test_genStrListValueLikeSQL(t *testing.T) {
 		{
 			name: "test istartswith value empty error",
 			args: args{
-				p:                &QuerySetImpl{Operator: go_zero.NewOperator(nil), called: 1, selectColumn: "*", filterConds: [][]cond{}, filterConjTag: []int{0}},
-				filterConditions: make(map[string]*cond),
-				fieldName:        "name",
-				valueOf:          reflect.ValueOf([]string{"", ""}),
-				notFlag:          0,
-				operator:         "istartswith",
-				valueFormat:      "%v%%",
+				p:           &QuerySetImpl{Operator: go_zero.NewOperator(nil), called: 1, selectColumn: "*", filterConds: [][]cond{}, filterConjTag: []int{0}},
+				fieldName:   "name",
+				valueOf:     reflect.ValueOf([]string{"", ""}),
+				notFlag:     0,
+				operator:    "istartswith",
+				valueFormat: "%v%%",
 			},
 			wantSQL:   "",
 			wantArgs:  []any{},
@@ -319,13 +315,12 @@ func Test_genStrListValueLikeSQL(t *testing.T) {
 		{
 			name: "test endswitch value empty error",
 			args: args{
-				p:                &QuerySetImpl{Operator: go_zero.NewOperator(nil), called: 1, selectColumn: "*", filterConds: [][]cond{}, filterConjTag: []int{0}},
-				filterConditions: make(map[string]*cond),
-				fieldName:        "name",
-				valueOf:          reflect.ValueOf([]string{"", ""}),
-				notFlag:          0,
-				operator:         "endswith",
-				valueFormat:      "%%%v",
+				p:           &QuerySetImpl{Operator: go_zero.NewOperator(nil), called: 1, selectColumn: "*", filterConds: [][]cond{}, filterConjTag: []int{0}},
+				fieldName:   "name",
+				valueOf:     reflect.ValueOf([]string{"", ""}),
+				notFlag:     0,
+				operator:    "endswith",
+				valueFormat: "%%%v",
 			},
 			wantSQL:   "",
 			wantArgs:  []any{},
@@ -334,13 +329,12 @@ func Test_genStrListValueLikeSQL(t *testing.T) {
 		{
 			name: "test iendswitch value empty error",
 			args: args{
-				p:                &QuerySetImpl{Operator: go_zero.NewOperator(nil), called: 1, selectColumn: "*", filterConds: [][]cond{}, filterConjTag: []int{0}},
-				filterConditions: make(map[string]*cond),
-				fieldName:        "name",
-				valueOf:          reflect.ValueOf([]string{"", ""}),
-				notFlag:          0,
-				operator:         "iendswith",
-				valueFormat:      "%%%v",
+				p:           &QuerySetImpl{Operator: go_zero.NewOperator(nil), called: 1, selectColumn: "*", filterConds: [][]cond{}, filterConjTag: []int{0}},
+				fieldName:   "name",
+				valueOf:     reflect.ValueOf([]string{"", ""}),
+				notFlag:     0,
+				operator:    "iendswith",
+				valueFormat: "%%%v",
 			},
 			wantSQL:   "",
 			wantArgs:  []any{},
@@ -349,13 +343,12 @@ func Test_genStrListValueLikeSQL(t *testing.T) {
 		{
 			name: "test with string list not contains",
 			args: args{
-				p:                &QuerySetImpl{Operator: go_zero.NewOperator(nil)},
-				filterConditions: make(map[string]*cond),
-				fieldName:        "test_field",
-				valueOf:          reflect.ValueOf([]string{"value1", "value2"}),
-				notFlag:          1,
-				operator:         "contains",
-				valueFormat:      "%%%v%%",
+				p:           &QuerySetImpl{Operator: go_zero.NewOperator(nil)},
+				fieldName:   "test_field",
+				valueOf:     reflect.ValueOf([]string{"value1", "value2"}),
+				notFlag:     1,
+				operator:    "contains",
+				valueFormat: "%%%v%%",
 			},
 			wantSQL:  "`test_field` NOT LIKE BINARY ? AND `test_field` NOT LIKE BINARY ?",
 			wantArgs: []any{"%value1%", "%value2%"},
@@ -363,13 +356,12 @@ func Test_genStrListValueLikeSQL(t *testing.T) {
 		{
 			name: "test with string list startswith",
 			args: args{
-				p:                &QuerySetImpl{Operator: go_zero.NewOperator(nil)},
-				filterConditions: make(map[string]*cond),
-				fieldName:        "test_field",
-				valueOf:          reflect.ValueOf([]string{"value1", "value2"}),
-				notFlag:          0,
-				operator:         "startswith",
-				valueFormat:      "%v%%",
+				p:           &QuerySetImpl{Operator: go_zero.NewOperator(nil)},
+				fieldName:   "test_field",
+				valueOf:     reflect.ValueOf([]string{"value1", "value2"}),
+				notFlag:     0,
+				operator:    "startswith",
+				valueFormat: "%v%%",
 			},
 			wantSQL:  "`test_field` LIKE BINARY ? OR `test_field` LIKE BINARY ?",
 			wantArgs: []any{"value1%", "value2%"},
@@ -377,13 +369,12 @@ func Test_genStrListValueLikeSQL(t *testing.T) {
 		{
 			name: "test with string list endswith",
 			args: args{
-				p:                &QuerySetImpl{Operator: go_zero.NewOperator(nil)},
-				filterConditions: make(map[string]*cond),
-				fieldName:        "test_field",
-				valueOf:          reflect.ValueOf([]string{"value1", "value2"}),
-				notFlag:          0,
-				operator:         "endswith",
-				valueFormat:      "%%%v",
+				p:           &QuerySetImpl{Operator: go_zero.NewOperator(nil)},
+				fieldName:   "test_field",
+				valueOf:     reflect.ValueOf([]string{"value1", "value2"}),
+				notFlag:     0,
+				operator:    "endswith",
+				valueFormat: "%%%v",
 			},
 			wantSQL:  "`test_field` LIKE BINARY ? OR `test_field` LIKE BINARY ?",
 			wantArgs: []any{"%value1", "%value2"},
@@ -391,13 +382,12 @@ func Test_genStrListValueLikeSQL(t *testing.T) {
 		{
 			name: "test with single string",
 			args: args{
-				p:                &QuerySetImpl{Operator: go_zero.NewOperator(nil)},
-				filterConditions: make(map[string]*cond),
-				fieldName:        "test_field",
-				valueOf:          reflect.ValueOf([]string{"value1"}),
-				notFlag:          0,
-				operator:         "contains",
-				valueFormat:      "%%%v%%",
+				p:           &QuerySetImpl{Operator: go_zero.NewOperator(nil)},
+				fieldName:   "test_field",
+				valueOf:     reflect.ValueOf([]string{"value1"}),
+				notFlag:     0,
+				operator:    "contains",
+				valueFormat: "%%%v%%",
 			},
 			wantSQL:  "`test_field` LIKE BINARY ?",
 			wantArgs: []any{"%value1%"},
@@ -405,13 +395,12 @@ func Test_genStrListValueLikeSQL(t *testing.T) {
 		{
 			name: "test with icontains operator",
 			args: args{
-				p:                &QuerySetImpl{Operator: go_zero.NewOperator(nil)},
-				filterConditions: make(map[string]*cond),
-				fieldName:        "test_field",
-				valueOf:          reflect.ValueOf([]string{"value1", "value2"}),
-				notFlag:          0,
-				operator:         "icontains",
-				valueFormat:      "%%%v%%",
+				p:           &QuerySetImpl{Operator: go_zero.NewOperator(nil)},
+				fieldName:   "test_field",
+				valueOf:     reflect.ValueOf([]string{"value1", "value2"}),
+				notFlag:     0,
+				operator:    "icontains",
+				valueFormat: "%%%v%%",
 			},
 			wantSQL:  "`test_field` LIKE ? OR `test_field` LIKE ?",
 			wantArgs: []any{"%value1%", "%value2%"},
@@ -419,13 +408,12 @@ func Test_genStrListValueLikeSQL(t *testing.T) {
 		{
 			name: "test with istartswith operator",
 			args: args{
-				p:                &QuerySetImpl{Operator: go_zero.NewOperator(nil)},
-				filterConditions: make(map[string]*cond),
-				fieldName:        "test_field",
-				valueOf:          reflect.ValueOf([]string{"value1", "value2"}),
-				notFlag:          0,
-				operator:         "istartswith",
-				valueFormat:      "%v%%",
+				p:           &QuerySetImpl{Operator: go_zero.NewOperator(nil)},
+				fieldName:   "test_field",
+				valueOf:     reflect.ValueOf([]string{"value1", "value2"}),
+				notFlag:     0,
+				operator:    "istartswith",
+				valueFormat: "%v%%",
 			},
 			wantSQL:  "`test_field` LIKE ? OR `test_field` LIKE ?",
 			wantArgs: []any{"value1%", "value2%"},
@@ -433,13 +421,12 @@ func Test_genStrListValueLikeSQL(t *testing.T) {
 		{
 			name: "test with iendswith operator",
 			args: args{
-				p:                &QuerySetImpl{Operator: go_zero.NewOperator(nil)},
-				filterConditions: make(map[string]*cond),
-				fieldName:        "test_field",
-				valueOf:          reflect.ValueOf([]string{"value1", "value2"}),
-				notFlag:          0,
-				operator:         "iendswith",
-				valueFormat:      "%%%v",
+				p:           &QuerySetImpl{Operator: go_zero.NewOperator(nil)},
+				fieldName:   "test_field",
+				valueOf:     reflect.ValueOf([]string{"value1", "value2"}),
+				notFlag:     0,
+				operator:    "iendswith",
+				valueFormat: "%%%v",
 			},
 			wantSQL:  "`test_field` LIKE ? OR `test_field` LIKE ?",
 			wantArgs: []any{"%value1", "%value2"},
@@ -447,13 +434,12 @@ func Test_genStrListValueLikeSQL(t *testing.T) {
 		{
 			name: "test contains more than 2 values",
 			args: args{
-				p:                &QuerySetImpl{Operator: go_zero.NewOperator(nil)},
-				filterConditions: make(map[string]*cond),
-				fieldName:        "test_field",
-				valueOf:          reflect.ValueOf([]string{"value1", "value2", "value3"}),
-				notFlag:          0,
-				operator:         "contains",
-				valueFormat:      "%%%v%%",
+				p:           &QuerySetImpl{Operator: go_zero.NewOperator(nil)},
+				fieldName:   "test_field",
+				valueOf:     reflect.ValueOf([]string{"value1", "value2", "value3"}),
+				notFlag:     0,
+				operator:    "contains",
+				valueFormat: "%%%v%%",
 			},
 			wantSQL:  "`test_field` LIKE BINARY ? OR `test_field` LIKE BINARY ? OR `test_field` LIKE BINARY ?",
 			wantArgs: []any{"%value1%", "%value2%", "%value3%"},
@@ -461,7 +447,8 @@ func Test_genStrListValueLikeSQL(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			genStrListValueLikeSQL(tt.args.p, tt.args.filterConditions, tt.args.fieldName, tt.args.valueOf, tt.args.notFlag, tt.args.operator, tt.args.valueFormat)
+			condition := newCond()
+			genStrListValueLikeSQL(tt.args.p, condition, tt.args.fieldName, tt.args.valueOf, tt.args.notFlag, tt.args.operator, tt.args.valueFormat)
 
 			if tt.wantError != nil {
 				if tt.args.p.err == nil {
@@ -469,13 +456,6 @@ func Test_genStrListValueLikeSQL(t *testing.T) {
 				} else if tt.args.p.err.Error() != tt.wantError.Error() {
 					t.Errorf("Expected error: %v, but got: %v", tt.wantError, tt.args.p.err)
 				}
-				return
-			}
-
-			// Verify the condition was created correctly
-			condition, exists := tt.args.filterConditions[tt.args.fieldName]
-			if !exists {
-				t.Errorf("No condition created for field %s", tt.args.fieldName)
 				return
 			}
 
@@ -770,7 +750,15 @@ func Test_joinSQL(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			joinSQL(tt.args.filterSql, tt.args.filterArgs, tt.args.index, tt.args.condition)
+			var sql *strings.Builder
+			if tt.args.filterSql != nil {
+				sql = new(strings.Builder)
+				sql.WriteString(*tt.args.filterSql)
+			}
+			joinSQL(sql, tt.args.filterArgs, tt.args.index, tt.args.condition)
+			if sql != nil {
+				*tt.args.filterSql = sql.String()
+			}
 
 			// Check SQL string
 			if tt.args.filterSql != nil && tt.want.filterSql != nil {
