@@ -238,3 +238,25 @@ func ExampleRunBenchmarks() {
 	// 在终端中运行: go test -bench=. -benchmem
 	// 或者: go test -bench=BenchmarkQuerySet_SimpleFilter -benchmem
 }
+
+func BenchmarkQuerySet_List(b *testing.B) {
+	for _, tc := range []struct {
+		name   string
+		filter Cond
+	}{
+		{"In", Cond{"id__in": []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}}},
+		{"Like", Cond{"name__contains": []string{"a", "b", "c", "d", "e", "f", "g", "h"}}},
+		{"Exact", Cond{"id": []int{1, 2, 3, 4}}},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			qs := setupQuerySet().(*QuerySetImpl)
+			b.ReportAllocs()
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				qs.Reset()
+				qs.FilterToSQL(isFilter, tc.filter)
+				qs.GetQuerySet()
+			}
+		})
+	}
+}
